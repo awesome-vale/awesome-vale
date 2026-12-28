@@ -1,0 +1,67 @@
+---
+import { render } from "astro:content";
+import Categories from "../Categories.astro";
+import Entries from "../Entries.astro";
+import Layout from "../Layout.astro";
+import { breadcrumbNode, collectionNode } from "../jsonld";
+import { entriesOf } from "../list";
+import { type CategoryPage, categoryPages } from "../site";
+import { lastUpdated } from "../updated";
+
+export async function getStaticPaths() {
+  const pages = await categoryPages();
+  return pages.map((page) => ({ params: { category: page.category.slug }, props: { page, pages } }));
+}
+
+type Props = { page: CategoryPage; pages: CategoryPage[] };
+
+const { page, pages } = Astro.props;
+const { category } = page;
+const { Content } = await render(page.content);
+// The description at the top of the page takes the place of the section's own intro.
+const ownEntries = { ...category, introHtml: "" };
+const updated = lastUpdated(...page.sources);
+---
+
+<Layout page={page} graph={[collectionNode(page, updated, entriesOf(category)), breadcrumbNode(page)]}>
+  <header class="masthead">
+    <h1>{page.heading}</h1>
+    <p class="lede">{page.description}</p>
+    <p class="status">
+      {page.count} resources · Updated{" "}
+      <time datetime={updated.toISOString()}>
+        {updated.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
+      </time>
+    </p>
+  </header>
+
+  <div class="layout">
+    <Categories pages={pages} current={page} />
+
+    <main id="main">
+      {
+        category.entries.length > 0 && (
+          <section>
+            <Entries group={ownEntries} />
+          </section>
+        )
+      }
+      {
+        category.subcategories.map((sub) => (
+          <section aria-labelledby={sub.slug}>
+            <h2 id={sub.slug}>
+              <a href={`#${sub.slug}`}>{sub.title}</a>
+            </h2>
+            <Entries group={sub} />
+          </section>
+        ))
+      }
+      <section class="prose" aria-labelledby="questions">
+        <h2 id="questions">
+          <a href="#questions">Questions about {page.topic}</a>
+        </h2>
+        <Content />
+      </section>
+    </main>
+  </div>
+</Layout>

@@ -1,0 +1,602 @@
+---
+import "@fontsource-variable/inter";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import { GITHUB_REPOSITORY } from "astro:env/server";
+import { websiteNode } from "./jsonld";
+import { base, cardUrl, cheatSheet, href, list, type Page, url } from "./site";
+
+// Search engines index a page that passes `page`. They are told to skip one that does not, such as the 404 page.
+type Props = { page: Page; graph: object[] } | { title: string; description: string };
+
+const props = Astro.props;
+const page = "page" in props ? props.page : undefined;
+const { title, description } = "page" in props ? props.page : props;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [websiteNode, ...("page" in props ? props.graph : [])],
+};
+const repository = GITHUB_REPOSITORY && `https://github.com/${GITHUB_REPOSITORY}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#f7f9f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e100c" media="(prefers-color-scheme: dark)" />
+    {
+      page ? (
+        <>
+          <link rel="canonical" href={url(page)} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={list.title} />
+          <meta property="og:locale" content="en_US" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={url(page)} />
+          <meta property="og:image" content={cardUrl(page)} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={title} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={cardUrl(page)} />
+          <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")} />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <div class="topline">
+      <slot name="brand"><a class="eyebrow" href={base}>{list.title}</a></slot>
+      <p class="links">
+        <a href={href(cheatSheet)}>Cheat sheet</a>
+        {repository && <a class="star" href={repository}>Star on GitHub</a>}
+      </p>
+    </div>
+
+    <slot />
+
+    <footer>
+      <p>
+        {list.title} is a community list. It is not affiliated with the Vale project.{" "}
+        {
+          repository && (
+            <>
+              To add a resource, read the <a href={`${repository}/blob/main/contributing.md`}>contribution guidelines</a> and
+              edit <a href={`${repository}/blob/main/README.md`}>README.md</a>.
+            </>
+          )
+        }
+      </p>
+      <p>Released under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>
+    </footer>
+
+    <style is:global>
+      /* Colors from Vale's brand page: Grass, Ink, Paper and Graphite. */
+      :root {
+        color-scheme: light dark;
+        --paper: #f7f9f3;
+        --ink: #12150e;
+        --muted: #5c6454;
+        --rule: #e0e4d8;
+        --field: #ffffff;
+        --accent: #497e1b;
+        --grass: #62a527;
+        --shadow: 0 1px 2px -1px rgb(20 25 16 / 0.06), 0 2px 4px -1px rgb(20 25 16 / 0.05);
+        --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0e100c;
+          --ink: #f5f7f3;
+          --muted: #afb6a5;
+          --rule: #2b2f27;
+          --field: #161813;
+          --accent: #90d454;
+          --grass: #90d454;
+          --shadow: 0 1px 2px -1px rgb(0 0 0 / 0.36), 0 2px 4px -1px rgb(0 0 0 / 0.3);
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--paper);
+        color: var(--ink);
+        font: 1rem/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0 auto;
+        max-width: 76rem;
+        padding: 0 clamp(1rem, 4vw, 3rem);
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      a {
+        color: var(--accent);
+        font-weight: 500;
+        text-decoration: none;
+        text-underline-offset: 0.2em;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--grass);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      code {
+        padding: 0.1em 0.35em;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--rule) 60%, transparent);
+        font-family: var(--mono);
+        font-size: 0.875em;
+      }
+
+      .skip {
+        position: absolute;
+        left: -100vw;
+      }
+
+      .skip:focus {
+        left: 1rem;
+        top: 1rem;
+        background: var(--paper);
+        padding: 0.5rem 0.75rem;
+      }
+
+      .topline {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding-top: clamp(2.5rem, 8vw, 5rem);
+        margin-bottom: 0.75rem;
+      }
+
+      .eyebrow {
+        margin: 0;
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1.25rem;
+        margin: 0;
+        font-size: 0.875rem;
+      }
+
+      .links a:not(.star) {
+        color: var(--ink);
+      }
+
+      .star {
+        padding: 0.35rem 0.85rem;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--field);
+        box-shadow: var(--shadow);
+        color: var(--ink);
+      }
+
+      .star::before {
+        content: "★ ";
+        color: var(--grass);
+      }
+
+      .star:hover {
+        border-color: var(--grass);
+        text-decoration: none;
+      }
+
+      .masthead {
+        padding-bottom: 2rem;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-weight: 600;
+        text-wrap: balance;
+      }
+
+      h2 a,
+      h3 a {
+        color: inherit;
+        font-weight: inherit;
+      }
+
+      h2 a:hover,
+      h3 a:hover {
+        text-decoration: none;
+      }
+
+      h2 a:hover::after,
+      h3 a:hover::after,
+      h2 a:focus-visible::after,
+      h3 a:focus-visible::after {
+        content: "#";
+        margin-left: 0.35em;
+        color: var(--muted);
+        font-weight: 400;
+      }
+
+      /* A heading that opens another page shows an arrow, not the mark of a link to itself. */
+      h2 a.page:hover::after,
+      h3 a.page:hover::after,
+      h2 a.page:focus-visible::after,
+      h3 a.page:focus-visible::after {
+        content: "→";
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.5rem, 6vw, 3.5rem);
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+      }
+
+      .mark {
+        text-decoration: underline wavy var(--grass);
+        text-decoration-thickness: 0.05em;
+        text-underline-offset: 0.18em;
+        text-decoration-skip-ink: none;
+      }
+
+      .lede {
+        max-width: 40rem;
+        margin: 1.25rem 0 1.5rem;
+        color: var(--muted);
+        font-size: 1.125rem;
+        line-height: 1.75;
+        text-wrap: pretty;
+      }
+
+      .about,
+      .start {
+        max-width: 40rem;
+        text-wrap: pretty;
+      }
+
+      .about {
+        margin: 0 0 0.75rem;
+      }
+
+      .about p {
+        margin: 0;
+      }
+
+      .start {
+        margin: 0 0 2rem;
+      }
+
+      .search label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .field {
+        position: relative;
+        max-width: 32rem;
+      }
+
+      .field input {
+        width: 100%;
+        padding: 0.75rem 2.75rem 0.75rem 1rem;
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        background: var(--field);
+        box-shadow: var(--shadow);
+        color: inherit;
+        font: inherit;
+        font-size: max(16px, 1rem);
+      }
+
+      .field input::placeholder {
+        color: var(--muted);
+      }
+
+      .field input:focus-visible {
+        outline: none;
+        border-color: var(--grass);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--grass) 25%, transparent);
+      }
+
+      .field kbd {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        translate: 0 -50%;
+        padding: 0 0.4rem;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        background: var(--paper);
+        color: var(--muted);
+        font: 0.75rem/1.6 var(--mono);
+      }
+
+      @media (hover: none) {
+        .field kbd {
+          display: none;
+        }
+      }
+
+      .status {
+        margin: 0.75rem 0 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        gap: clamp(2rem, 5vw, 4rem);
+        padding-top: 2rem;
+      }
+
+      nav {
+        position: sticky;
+        top: 1.5rem;
+        align-self: start;
+        max-height: calc(100vh - 3rem);
+        overflow-y: auto;
+        font-size: 0.925rem;
+      }
+
+      nav ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      nav ol ol {
+        margin: 0.15rem 0 0.4rem 0.9rem;
+        font-size: 0.875rem;
+      }
+
+      nav a {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.2rem 0;
+        color: var(--ink);
+        font-weight: 400;
+      }
+
+      nav ol ol a {
+        color: var(--muted);
+      }
+
+      nav a:hover {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      nav a[aria-current="page"] {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .count {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      main {
+        min-width: 0;
+        max-width: 48rem;
+      }
+
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        scroll-margin-top: 1.5rem;
+      }
+
+      main > section:not([hidden]) ~ section {
+        margin-top: 3.5rem;
+      }
+
+      section section {
+        margin-top: 2rem;
+      }
+
+      h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.125rem;
+        line-height: 1.3;
+        scroll-margin-top: 1.5rem;
+      }
+
+      .intro {
+        color: var(--muted);
+        max-width: 42rem;
+      }
+
+      .intro p {
+        margin: 0 0 0.75rem;
+      }
+
+      .entries {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .entries li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.75rem;
+        padding: 0.85rem 0;
+        border-top: 1px solid var(--rule);
+      }
+
+      .entries li:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .name {
+        font-weight: 600;
+      }
+
+      .source {
+        color: var(--muted);
+        font: 0.8rem/1.4 var(--mono);
+        overflow-wrap: anywhere;
+      }
+
+      .description {
+        flex-basis: 100%;
+        margin: 0.25rem 0 0;
+        text-wrap: pretty;
+      }
+
+      .asked {
+        margin-top: 1.25rem;
+        font-size: 0.925rem;
+      }
+
+      .asked p {
+        margin: 0 0 0.25rem;
+        color: var(--muted);
+      }
+
+      .asked ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .asked li {
+        padding: 0.15rem 0;
+      }
+
+      .empty {
+        color: var(--muted);
+      }
+
+      /* During a search, only the resources that match are shown. */
+      .filtering .asked,
+      .filtering .prose {
+        display: none;
+      }
+
+      .prose {
+        max-width: 42rem;
+      }
+
+      .prose h2:not(:first-child) {
+        margin-top: 3rem;
+      }
+
+      .prose h3 {
+        margin: 1.75rem 0 0.5rem;
+      }
+
+      .prose p {
+        margin: 0 0 0.75rem;
+      }
+
+      .prose ul,
+      .prose ol {
+        margin: 0 0 0.75rem;
+        padding-left: 1.25rem;
+      }
+
+      .prose li {
+        margin: 0.25rem 0;
+      }
+
+      pre {
+        overflow-x: auto;
+        margin: 0 0 0.75rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--field);
+        font-size: 0.875rem;
+        line-height: 1.6;
+      }
+
+      pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+      }
+
+      footer {
+        margin-top: 4rem;
+        padding: 2rem 0 3rem;
+        border-top: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+
+      footer p {
+        margin: 0 0 0.5rem;
+        max-width: 42rem;
+      }
+
+      @media (max-width: 52rem) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        nav {
+          position: static;
+          max-height: none;
+          padding-bottom: 1.5rem;
+          border-bottom: 1px solid var(--rule);
+        }
+
+        nav > ol {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.25rem 1.25rem;
+        }
+
+        nav ol ol {
+          display: none;
+        }
+      }
+    </style>
+  </body>
+</html>

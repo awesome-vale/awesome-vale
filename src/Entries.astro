@@ -1,0 +1,22 @@
+---
+import type { Group } from "./list";
+
+type Props = { group: Group };
+
+const { group } = Astro.props;
+---
+
+{group.introHtml && <div class="intro" set:html={group.introHtml} />}
+{
+  group.entries.length > 0 && (
+    <ul class="entries">
+      {group.entries.map((entry) => (
+        <li data-search={entry.searchText}>
+          <a class="name" href={entry.url}>{entry.name}</a>
+          <span class="source">{entry.source}</span>
+          <p class="description" set:html={entry.descriptionHtml} />
+        </li>
+      ))}
+    </ul>
+  )
+}

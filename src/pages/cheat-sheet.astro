@@ -1,0 +1,44 @@
+---
+import { Content, getHeadings } from "../cheat-sheet.md";
+import Layout from "../Layout.astro";
+import { articleNode, breadcrumbNode } from "../jsonld";
+import { base, cheatSheet, entries, valeVersion } from "../site";
+import { lastUpdated } from "../updated";
+
+const updated = lastUpdated(...cheatSheet.sources);
+const sections = getHeadings().filter((heading) => heading.depth === 2);
+---
+
+<Layout page={cheatSheet} graph={[articleNode(cheatSheet, updated), breadcrumbNode(cheatSheet)]}>
+  <header class="masthead">
+    <h1>{cheatSheet.heading}</h1>
+    <p class="lede">The commands, settings and comments that you need most often, on one page.</p>
+    <p class="status">
+      Checked with Vale {valeVersion} · Updated{" "}
+      <time datetime={updated.toISOString()}>
+        {updated.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
+      </time>
+    </p>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="On this page">
+      <ol>
+        {
+          sections.map((section) => (
+            <li>
+              <a href={`#${section.slug}`}>{section.text}</a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={base}>All resources <span class="count">{entries.length}</span></a>
+        </li>
+      </ol>
+    </nav>
+
+    <main id="main" class="prose">
+      <Content />
+    </main>
+  </div>
+</Layout>

@@ -1,0 +1,172 @@
+---
+import { render } from "astro:content";
+import Entries from "../Entries.astro";
+import Layout from "../Layout.astro";
+import { collectionNode } from "../jsonld";
+import { Content as Questions } from "../questions.md";
+import { categoryPages, cheatSheet, entries, home, href, list, url } from "../site";
+import { lastUpdated } from "../updated";
+
+const total = entries.length;
+const updated = lastUpdated(...home.sources);
+const sections = await Promise.all(
+  (await categoryPages()).map(async (page) => ({
+    page,
+    questions: (await render(page.content)).headings.filter((heading) => heading.depth === 3),
+  })),
+);
+const badge = `[![Mentioned in ${list.title}](https://awesome.re/mentioned-badge.svg)](${url(home)})`;
+---
+
+<Layout page={home} graph={[collectionNode(home, updated, entries)]}>
+  <p slot="brand" class="eyebrow">Community list</p>
+
+  <header class="masthead">
+    <h1>Awesome <span class="mark">Vale</span></h1>
+    <p class="lede">{total} resources for Vale, the open-source prose linter, in one list that you can search.</p>
+    {list.introHtml && <div class="about" set:html={list.introHtml} />}
+    <p class="start">
+      New to Vale? Read <a href="#what-is-vale">what it is</a> and <a href="#how-do-i-start-with-vale">how to start</a>,
+      or keep the <a href={href(cheatSheet)}>cheat sheet</a> open.
+    </p>
+    <form class="search" role="search" hidden>
+      <label for="search">Search the list</label>
+      <div class="field">
+        <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder={`Search ${total} resources`} />
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+    </form>
+    <p class="status">
+      <span id="status" aria-live="polite">{total} resources</span> · Updated{" "}
+      <time datetime={updated.toISOString()}>
+        {updated.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
+      </time>
+    </p>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Categories">
+      <ol>
+        {
+          sections.map(({ page }) => (
+            <li data-nav={page.category.slug}>
+              <a href={`#${page.category.slug}`}>
+                {page.category.title} <span class="count" data-count={page.category.slug}>{page.count}</span>
+              </a>
+              {page.category.subcategories.length > 0 && (
+                <ol>
+                  {page.category.subcategories.map((sub) => (
+                    <li data-nav={sub.slug}>
+                      <a href={`#${sub.slug}`}>{sub.title}</a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <main id="main">
+      {
+        sections.map(({ page, questions }) => (
+          <section data-group={page.category.slug} aria-labelledby={page.category.slug}>
+            <h2 id={page.category.slug}>
+              <a class="page" href={href(page)}>{page.category.title}</a>
+            </h2>
+            <Entries group={page.category} />
+            {page.category.subcategories.map((sub) => (
+              <section data-group={sub.slug} aria-labelledby={sub.slug}>
+                <h3 id={sub.slug}>
+                  <a class="page" href={`${href(page)}#${sub.slug}`}>{sub.title}</a>
+                </h3>
+                <Entries group={sub} />
+              </section>
+            ))}
+            <div class="asked">
+              <p>Questions about {page.topic}</p>
+              <ul>
+                {questions.map((question) => (
+                  <li>
+                    <a href={`${href(page)}#${question.slug}`}>{question.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ))
+      }
+      <p id="empty" class="empty" hidden>Nothing matches. Try fewer or shorter words.</p>
+      <section class="prose" aria-labelledby="questions">
+        <h2 id="questions"><a href="#questions">Questions about Vale</a></h2>
+        <Questions />
+      </section>
+      <section class="prose" aria-labelledby="badge">
+        <h2 id="badge"><a href="#badge">Is your project on this list?</a></h2>
+        <p>Add this badge to its README, so that your readers can find the other tools for Vale:</p>
+        <pre><code>{badge}</code></pre>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("form.search");
+    const input = document.querySelector<HTMLInputElement>("#search");
+    const status = document.querySelector<HTMLElement>("#status");
+    const empty = document.querySelector<HTMLElement>("#empty");
+    const items = [...document.querySelectorAll<HTMLElement>("[data-search]")];
+    const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
+    const navItems = [...document.querySelectorAll<HTMLElement>("[data-nav]")];
+    const counters = [...document.querySelectorAll<HTMLElement>("[data-count]")];
+
+    if (form && input && status && empty) {
+      const filter = (query: string) => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        for (const item of items) {
+          const match = words.every((word) => item.dataset.search?.includes(word));
+          item.hidden = !match;
+          if (match) shown += 1;
+        }
+        const visible = new Set<string>();
+        for (const group of groups) {
+          group.hidden = !group.querySelector("[data-search]:not([hidden])");
+          if (!group.hidden && group.dataset.group) visible.add(group.dataset.group);
+        }
+        for (const navItem of navItems) navItem.hidden = !visible.has(navItem.dataset.nav ?? "");
+        for (const counter of counters) {
+          const section = document.querySelector(`[data-group="${CSS.escape(counter.dataset.count ?? "")}"]`);
+          counter.textContent = String(section?.querySelectorAll("[data-search]:not([hidden])").length ?? 0);
+        }
+        empty.hidden = shown > 0;
+        document.body.classList.toggle("filtering", words.length > 0);
+        status.textContent = words.length > 0 ? `${shown} of ${items.length} resources match` : `${items.length} resources`;
+        const url = new URL(location.href);
+        if (words.length > 0) url.searchParams.set("q", query);
+        else url.searchParams.delete("q");
+        history.replaceState(null, "", url);
+      };
+
+      form.hidden = false;
+      form.addEventListener("submit", (event) => event.preventDefault());
+      input.addEventListener("input", () => filter(input.value));
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        input.value = "";
+        filter("");
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.target instanceof HTMLInputElement) return;
+        event.preventDefault();
+        input.focus();
+      });
+
+      const initial = new URLSearchParams(location.search).get("q");
+      if (initial) {
+        input.value = initial;
+        filter(initial);
+      }
+    }
+  </script>
+</Layout>

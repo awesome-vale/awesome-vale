@@ -1,0 +1,39 @@
+---
+import { base, type CategoryPage, cheatSheet, entries, href } from "./site";
+
+type Props = { pages: CategoryPage[]; current?: CategoryPage };
+
+const { pages, current } = Astro.props;
+---
+
+<nav aria-label="Sections">
+  <ol>
+    <li>
+      <a href={base}>All resources <span class="count">{entries.length}</span></a>
+    </li>
+    {
+      pages.map((page) => (
+        <li>
+          <a href={href(page)} aria-current={page.path === current?.path ? "page" : undefined}>
+            {page.category.title} <span class="count">{page.count}</span>
+          </a>
+          {page.path === current?.path && (
+            <ol>
+              {page.category.subcategories.map((sub) => (
+                <li>
+                  <a href={`#${sub.slug}`}>{sub.title}</a>
+                </li>
+              ))}
+              <li>
+                <a href="#questions">Questions</a>
+              </li>
+            </ol>
+          )}
+        </li>
+      ))
+    }
+    <li>
+      <a href={href(cheatSheet)}>{cheatSheet.heading}</a>
+    </li>
+  </ol>
+</nav>

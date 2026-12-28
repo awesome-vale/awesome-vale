@@ -1,0 +1,19 @@
+---
+import Categories from "../Categories.astro";
+import Layout from "../Layout.astro";
+import { categoryPages } from "../site";
+
+const pages = await categoryPages();
+---
+
+<Layout title="Page not found | Awesome Vale" description="This page does not exist on Awesome Vale.">
+  <main id="main">
+    <header class="masthead">
+      <h1>Page not found</h1>
+      <p class="lede">Nothing is at this address. Pick a section of the list to continue.</p>
+    </header>
+    <div class="layout">
+      <Categories pages={pages} />
+    </div>
+  </main>
+</Layout>

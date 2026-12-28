@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Awesome Vale">
+  <style>
+    @media (max-width: 24px) {
+      #reflections { display: none; }
+    }
+  </style>
+  <rect width="64" height="64" rx="14" fill="#03170f"/>
+  <path fill="#fc60a8" d="M6 24 19 11l3 3-10 10h40L42 14l3-3 13 13v9a8 8 0 0 1-8 8h-7a8 8 0 0 1-8-8v-5h-6v5a8 8 0 0 1-8 8h-7a8 8 0 0 1-8-8Z"/>
+  <g id="reflections" fill="#ffe5f1">
+    <path d="M11 38 16.5 27H20l-5.5 11ZM17 38l5.5-11h2L19 38Z"/>
+    <path d="M40.5 31h3l3.5 7h-3ZM49.5 27h3l-4 8-1.5-3Z"/>
+  </g>
+  <path d="M8 50q4-5 8 0t8 0 8 0 8 0 8 0 8 0" fill="none" stroke="#90d454" stroke-width="4" stroke-linecap="round"/>
+</svg>
